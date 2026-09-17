@@ -1,47 +1,77 @@
 package com.example.relay
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import org.jetbrains.compose.resources.painterResource
-
-import relay.shared.generated.resources.Res
-import relay.shared.generated.resources.compose_multiplatform
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 @Composable
-@Preview
-fun App() {
-    MaterialTheme {
-        var showContent by remember { mutableStateOf(false) }
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .safeContentPadding()
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Button(onClick = { showContent = !showContent }) {
-                Text("Click me!")
-            }
-            AnimatedVisibility(showContent) {
-                val greeting = remember { Greeting().greet() }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(painterResource(Res.drawable.compose_multiplatform), null)
-                    Text("Compose: $greeting")
+fun App(){
+    MaterialTheme{
+        val mathPractice = Subtask(
+            id="1",
+            title = "Math practice"
+        )
+        val readingPractice = Subtask(
+            id="2",
+            title = "Reading practice"
+        )
+        val mistakesReview = Subtask(
+            id = "3",
+            title = "Review mistakes"
+        )
+        val recordScore = Subtask(
+            id ="4",
+            title = "Record score"
+        )
+
+        val subtasks = listOf(
+            mathPractice,
+            readingPractice,
+            mistakesReview,
+            recordScore
+        )
+
+        var psatPractice by remember {
+            mutableStateOf(
+                Task(
+                    id ="1",
+                    title = "PSAT Practice",
+                    subtasks = subtasks
+                )
+            )
+        }
+
+        fun updateSubTask(target: Subtask, completed: Boolean){
+            psatPractice = psatPractice.copy(
+                subtasks = psatPractice.subtasks.map{ subtask ->
+                    if (subtask.id == target.id){
+                        subtask.copy(completed = completed)
+                    } else {
+                        subtask
+                    }
+                }
+            )
+        }
+
+        Column{
+            Text(psatPractice.title)
+
+            psatPractice.subtasks.forEach { subtask ->
+                Row {
+                    Checkbox(
+                        checked = subtask.completed,
+                        onCheckedChange = { checked ->
+                            updateSubTask(subtask, checked)
+                        }
+                    )
+                    Text(subtask.title)
                 }
             }
         }
