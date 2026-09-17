@@ -38,8 +38,7 @@ fun App(){
             recordScore
         )
 
-        var psatPractice by remember {
-            mutableStateOf(
+        var psatPractice by remember { mutableStateOf(
                 Task(
                     id ="1",
                     title = "PSAT Practice",
@@ -48,32 +47,64 @@ fun App(){
             )
         }
 
-        fun updateSubTask(target: Subtask, completed: Boolean){
+        fun updateTask(completed:Boolean){
             psatPractice = psatPractice.copy(
+                completed = completed,
                 subtasks = psatPractice.subtasks.map{ subtask ->
-                    if (subtask.id == target.id){
-                        subtask.copy(completed = completed)
-                    } else {
-                        subtask
-                    }
+                    subtask.copy(completed = completed)
                 }
             )
         }
 
-        Column{
-            Text(psatPractice.title)
-
-            psatPractice.subtasks.forEach { subtask ->
-                Row {
-                    Checkbox(
-                        checked = subtask.completed,
-                        onCheckedChange = { checked ->
-                            updateSubTask(subtask, checked)
-                        }
-                    )
-                    Text(subtask.title)
+        fun updateSubTask(target: Subtask, completed: Boolean){
+            val newSubtasks = psatPractice.subtasks.map { subtask ->
+                if (subtask.id == target.id) {
+                    subtask.copy(completed = completed)
+                } else {
+                    subtask
                 }
             }
+            psatPractice = psatPractice.copy(
+                subtasks = newSubtasks,
+                completed = newSubtasks.all{ subtask -> subtask.completed }
+            )
         }
+
+        Column{
+            Row{
+                Checkbox(
+                    checked = psatPractice.completed,
+                    onCheckedChange = { checked ->
+                        updateTask(checked)
+                    }
+                )
+                Text(psatPractice.title)
+            }
+
+            psatPractice.subtasks.forEach { subtask ->
+                SubtaskRow(
+                    subtask = subtask,
+                    onCompletedChange = { checked ->
+                        updateSubTask(subtask, checked)
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun SubtaskRow(
+    subtask: Subtask,
+    onCompletedChange: (Boolean) -> Unit
+){
+    Row{
+        Checkbox(
+            checked=subtask.completed,
+            onCheckedChange = { checked ->
+                onCompletedChange(checked)
+            }
+        )
+        Text(subtask.title)
     }
 }
