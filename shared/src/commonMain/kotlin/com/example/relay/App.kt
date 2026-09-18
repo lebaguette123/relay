@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 @Composable
 fun App(){
     MaterialTheme{
+
         val mathPractice = Subtask(
             id="1",
             title = "Math practice"
@@ -38,56 +39,83 @@ fun App(){
             recordScore
         )
 
-        var psatPractice by remember { mutableStateOf(
-                Task(
-                    id ="1",
-                    title = "PSAT Practice",
-                    subtasks = subtasks
+        var tasks by remember {
+            mutableStateOf(
+                listOf(
+                    Task(
+                        id="1",
+                        title="PSAT practice",
+                        subtasks = subtasks
+                    ),
+                    Task(
+                        id="2",
+                        title = "Buy groceries",
+                        subtasks = subtasks
+                    ),
+                    Task(
+                        id="3",
+                        title = "Lock in",
+                        subtasks = subtasks
+                    )
                 )
             )
         }
 
-        fun updateTask(completed:Boolean){
-            psatPractice = psatPractice.copy(
-                completed = completed,
-                subtasks = psatPractice.subtasks.map{ subtask ->
-                    subtask.copy(completed = completed)
+        fun updateTask(target: Task, completed:Boolean){
+            tasks = tasks.map{ task ->
+                if(task.id == target.id){
+                    task.copy(
+                        completed = completed,
+                        subtasks = task.subtasks.map{ subtask ->
+                            subtask.copy(completed = completed)
+                        }
+                    )
+                } else {
+                    task
                 }
-            )
+            }
         }
 
-        fun updateSubTask(target: Subtask, completed: Boolean){
-            val newSubtasks = psatPractice.subtasks.map { subtask ->
-                if (subtask.id == target.id) {
+        fun updateSubTask(targetTask: Task, targetSubtask: Subtask, completed: Boolean){
+            val newSubtasks = targetTask.subtasks.map { subtask ->
+                if (subtask.id == targetSubtask.id) {
                     subtask.copy(completed = completed)
                 } else {
                     subtask
                 }
             }
-            psatPractice = psatPractice.copy(
-                subtasks = newSubtasks,
-                completed = newSubtasks.all{ subtask -> subtask.completed }
-            )
+            tasks = tasks.map { task ->
+                if (task.id == targetTask.id){
+                    task.copy(
+                        subtasks = newSubtasks,
+                        completed = newSubtasks.all { subtask -> subtask.completed }
+                    )
+                } else {
+                    task
+                }
+            }
         }
 
         Column{
-            Row{
-                Checkbox(
-                    checked = psatPractice.completed,
-                    onCheckedChange = { checked ->
-                        updateTask(checked)
-                    }
-                )
-                Text(psatPractice.title)
-            }
+            tasks.forEach { task ->
+                Row{
+                    Checkbox(
+                        checked = task.completed,
+                        onCheckedChange = { checked ->
+                            updateTask(task, checked)
+                        }
+                    )
+                    Text(task.title)
+                }
 
-            psatPractice.subtasks.forEach { subtask ->
-                SubtaskRow(
-                    subtask = subtask,
-                    onCompletedChange = { checked ->
-                        updateSubTask(subtask, checked)
-                    }
-                )
+                task.subtasks.forEach { subtask ->
+                    SubtaskRow(
+                        subtask = subtask,
+                        onCompletedChange = { checked ->
+                            updateSubTask(task,subtask, checked)
+                        }
+                    )
+                }
             }
         }
     }
