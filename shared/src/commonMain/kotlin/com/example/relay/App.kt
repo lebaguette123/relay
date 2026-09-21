@@ -89,6 +89,19 @@ fun App(){
             }
         }
 
+        fun removeSubtask(targetTask: Task, targetSubtask: Subtask){
+            val newTask = targetTask.copy(
+                subtasks = targetTask.subtasks-targetSubtask
+            )
+            tasks = tasks.map{ task ->
+                if(task.id == targetTask.id){
+                    newTask
+                } else {
+                    task
+                }
+            }
+        }
+
         fun updateTask(target: Task, completed:Boolean){
             tasks = tasks.map{ task ->
                 if(task.id == target.id){
