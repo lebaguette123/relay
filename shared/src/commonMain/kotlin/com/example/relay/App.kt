@@ -2,6 +2,7 @@ package com.example.relay
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -10,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlin.uuid.Uuid
 
 @Composable
 fun App(){
@@ -52,13 +54,39 @@ fun App(){
                         title = "Buy groceries",
                         subtasks = subtasks
                     ),
-                    Task(
-                        id="3",
-                        title = "Lock in",
-                        subtasks = subtasks
-                    )
                 )
             )
+        }
+
+        fun addTask(title: String){
+            val newTask = Task(
+                id = Uuid.random().toString(),
+                title = title,
+            )
+
+            tasks = tasks + newTask
+        }
+
+        fun removeTask(target: Task){
+            tasks = tasks-target
+        }
+
+        fun addSubtask(targetTask: Task, title: String){
+            val newSubtask = Subtask(
+                id = Uuid.random().toString(),
+                title = title
+            )
+            val newSubtaskList = targetTask.subtasks + newSubtask
+            val newTask = targetTask.copy(
+                subtasks = newSubtaskList
+            )
+            tasks = tasks.map{ task ->
+                if(task.id == targetTask.id){
+                    newTask
+                } else {
+                    task
+                }
+            }
         }
 
         fun updateTask(target: Task, completed:Boolean){
@@ -116,6 +144,21 @@ fun App(){
                         }
                     )
                 }
+            }
+            Button(
+                onClick = {
+                    addTask("Test task")
+                }
+            ) {
+                Text("Add Test Task")
+            }
+
+            Button(
+                onClick = {
+                    addSubtask(tasks[0], "New subtask")
+                }
+            ){
+                Text("Add subtask")
             }
         }
     }
