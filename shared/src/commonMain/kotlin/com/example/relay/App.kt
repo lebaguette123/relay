@@ -6,6 +6,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -137,6 +138,10 @@ fun App(){
             }
         }
 
+        var taskTitle by remember {
+            mutableStateOf("")
+        }
+
         Column{
             tasks.forEach { task ->
                 Row{
@@ -157,22 +162,31 @@ fun App(){
                         }
                     )
                 }
+                Button(
+                    onClick = {
+                        addSubtask(task, "Test")
+                    },
+                    content = { Text("Add subtask")}
+                )
             }
             Button(
                 onClick = {
-                    addTask("Test task")
+                    if(taskTitle.isBlank()) return@Button
+                    addTask(taskTitle)
+                    taskTitle = ""
                 }
             ) {
-                Text("Add Test Task")
+                Text("Add Task")
             }
 
-            Button(
-                onClick = {
-                    addSubtask(tasks[0], "New subtask")
-                }
-            ){
-                Text("Add subtask")
-            }
+            TextField(
+                value = taskTitle,
+                onValueChange = { newText ->
+                    taskTitle = newText
+                },
+                placeholder = { Text("New task title") }
+            )
+
         }
     }
 }
