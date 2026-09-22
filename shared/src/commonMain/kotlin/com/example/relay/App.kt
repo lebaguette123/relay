@@ -2,8 +2,13 @@ package com.example.relay
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -12,6 +17,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.uuid.Uuid
 
 @Composable
@@ -79,7 +87,8 @@ fun App(){
             )
             val newSubtaskList = targetTask.subtasks + newSubtask
             val newTask = targetTask.copy(
-                subtasks = newSubtaskList
+                subtasks = newSubtaskList,
+                completed = newSubtaskList.all { subtask -> subtask.completed }
             )
             tasks = tasks.map{ task ->
                 if(task.id == targetTask.id){
@@ -91,8 +100,14 @@ fun App(){
         }
 
         fun removeSubtask(targetTask: Task, targetSubtask: Subtask){
+            val newSubtaskList = targetTask.subtasks-targetSubtask
             val newTask = targetTask.copy(
-                subtasks = targetTask.subtasks-targetSubtask
+                subtasks = newSubtaskList,
+                completed = if (newSubtaskList.isEmpty()){
+                    targetTask.completed
+                } else {
+                    newSubtaskList.all{ subtask -> subtask.completed}
+                }
             )
             tasks = tasks.map{ task ->
                 if(task.id == targetTask.id){
@@ -118,7 +133,7 @@ fun App(){
             }
         }
 
-        fun updateSubTask(targetTask: Task, targetSubtask: Subtask, completed: Boolean){
+        fun updateSubtask(targetTask: Task, targetSubtask: Subtask, completed: Boolean){
             val newSubtasks = targetTask.subtasks.map { subtask ->
                 if (subtask.id == targetSubtask.id) {
                     subtask.copy(completed = completed)
@@ -138,55 +153,137 @@ fun App(){
             }
         }
 
-        var taskTitle by remember {
-            mutableStateOf("")
-        }
+        var taskTitle by remember { mutableStateOf("") }
+        var showAddSubtaskDialog by remember { mutableStateOf(false) }
+        var targetTask by remember{ mutableStateOf<Task?>(null) }
+        var subtaskTitle by remember{ mutableStateOf("") }
+        var showAddTaskDialog by remember { mutableStateOf(false) }
 
-        Column{
+
+        Column(
+            modifier = Modifier.safeDrawingPadding()
+        ){
             tasks.forEach { task ->
-                Row{
-                    Checkbox(
-                        checked = task.completed,
-                        onCheckedChange = { checked ->
-                            updateTask(task, checked)
-                        }
-                    )
-                    Text(task.title)
-                }
-
-                task.subtasks.forEach { subtask ->
-                    SubtaskRow(
-                        subtask = subtask,
-                        onCompletedChange = { checked ->
-                            updateSubTask(task,subtask, checked)
-                        }
-                    )
-                }
-                Button(
-                    onClick = {
-                        addSubtask(task, "Test")
+                TaskRow(
+                    task = task,
+                    onCompletedChange = { checked ->
+                        updateTask(task, checked)
                     },
-                    content = { Text("Add subtask")}
+                    onRemoveClicked = {
+                        removeTask(task)
+                    },
+                    onSubtaskCompletedChange = { subtask, checked ->
+                        updateSubtask(task, subtask, checked)
+                    },
+                    onSubtaskRemoveClicked = { subtask ->
+                        removeSubtask(task, subtask)
+                    },
+                    onAddSubtaskClicked = {
+                        targetTask = task
+                        showAddSubtaskDialog = true
+                    }
                 )
             }
             Button(
                 onClick = {
-                    if(taskTitle.isBlank()) return@Button
-                    addTask(taskTitle)
-                    taskTitle = ""
+                    showAddTaskDialog = true
                 }
             ) {
                 Text("Add Task")
             }
+        }
 
-            TextField(
-                value = taskTitle,
-                onValueChange = { newText ->
-                    taskTitle = newText
+        if(showAddTaskDialog){
+            AlertDialog(
+                onDismissRequest = {
+                    showAddTaskDialog = false
                 },
-                placeholder = { Text("New task title") }
+                title = {
+                    Text("Add Task")
+                },
+                text = {
+                    TextField(
+                        value = taskTitle,
+                        onValueChange = { newText ->
+                            taskTitle = newText
+                        },
+                        placeholder = {
+                            Text("Task name")
+                        }
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            if(taskTitle.isBlank()) return@Button
+                            addTask(taskTitle)
+                            taskTitle = ""
+                            showAddTaskDialog = false
+                        }
+                    ){
+                        Text("Add")
+                    }
+                },
+                dismissButton = {
+                    Button(
+                        onClick = {
+                            taskTitle = ""
+                            showAddTaskDialog = false
+                        }
+                    ){
+                        Text("Cancel")
+                    }
+                }
             )
+        }
 
+        if(showAddSubtaskDialog){
+            AlertDialog(
+                onDismissRequest = {
+                    showAddSubtaskDialog = false
+                },
+                title = {
+                    Text("Add Subtask")
+                },
+                text = {
+                    TextField(
+                        value = subtaskTitle,
+                        onValueChange = { newText ->
+                            subtaskTitle = newText
+                        },
+                        placeholder = {
+                            Text("Subtask name")
+                        }
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            if(subtaskTitle.isBlank()) return@Button
+
+                            targetTask?.let { task ->
+                                addSubtask(task, subtaskTitle)
+                            }
+                            subtaskTitle = ""
+                            targetTask = null
+                            showAddSubtaskDialog = false
+                        }
+                    ){
+                        Text("Add")
+                    }
+                },
+                dismissButton = {
+                    Button(
+                        onClick = {
+                            subtaskTitle = ""
+                            targetTask = null
+                            showAddSubtaskDialog = false
+                        }
+                    ){
+                        Text("Cancel")
+                    }
+                }
+            )
         }
     }
 }
@@ -194,7 +291,8 @@ fun App(){
 @Composable
 fun SubtaskRow(
     subtask: Subtask,
-    onCompletedChange: (Boolean) -> Unit
+    onCompletedChange: (Boolean) -> Unit,
+    onRemoveClicked: () -> Unit
 ){
     Row{
         Checkbox(
@@ -203,6 +301,97 @@ fun SubtaskRow(
                 onCompletedChange(checked)
             }
         )
-        Text(subtask.title)
+        Text(
+            text = subtask.title,
+            fontSize = 14.sp
+        )
+        Button(
+            onClick = {
+                onRemoveClicked()
+            }
+        ){
+            Text("Remove")
+        }
+    }
+}
+
+@Composable
+fun TaskRow(
+    task: Task,
+    onCompletedChange: (Boolean) -> Unit,
+    onRemoveClicked: () -> Unit,
+    onSubtaskCompletedChange: (Subtask, Boolean) -> Unit,
+    onSubtaskRemoveClicked: (Subtask) -> Unit,
+    onAddSubtaskClicked: () -> Unit
+){
+    var expanded by remember { mutableStateOf(false) }
+    Column{
+        Row{
+            IconButton(
+                onClick = {
+                    expanded = !expanded
+                }
+            ){
+                Icon(
+                    imageVector = if(expanded){
+                        KeyboardArrowDown
+                    } else {
+                        KeyboardArrowRight
+                    },
+                    contentDescription = "Expand task"
+                )
+            }
+            Checkbox(
+                checked = task.completed,
+                onCheckedChange = { checked ->
+                    onCompletedChange(checked)
+                }
+            )
+            Text(task.title)
+            Button(
+                onClick = {
+                    onRemoveClicked()
+                }
+            ){
+                Text("Remove")
+            }
+        }
+        if(expanded){
+            ExpandedTaskContent(task,
+                onSubtaskCompletedChange,
+                onSubtaskRemoveClicked,
+                onAddSubtaskClicked)
+        }
+    }
+}
+
+@Composable
+fun ExpandedTaskContent(
+    task:Task,
+    onSubtaskCompletedChange: (Subtask, Boolean) -> Unit,
+    onSubtaskRemoveClicked: (Subtask) -> Unit,
+    onAddSubtaskClicked: () -> Unit
+){
+    Column(
+        modifier = Modifier.padding(start = 24.dp)
+    ){
+        task.subtasks.forEach{ subtask ->
+            SubtaskRow(
+                subtask = subtask,
+                onCompletedChange = { checked ->
+                    onSubtaskCompletedChange(subtask, checked)
+                },
+                onRemoveClicked = {
+                    onSubtaskRemoveClicked(subtask)
+                }
+            )
+        }
+        Button(
+            onClick = {
+                onAddSubtaskClicked()
+            }
+        ){
+            Text("Add subtask")
+        }
     }
 }
