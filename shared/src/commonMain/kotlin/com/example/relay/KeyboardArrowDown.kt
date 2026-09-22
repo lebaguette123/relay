@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 @Suppress("CheckReturnValue")
-public val KeyboardArrowDown: ImageVector
+val KeyboardArrowDown: ImageVector
   get() {
     if (_KeyboardArrowDown != null) {
       return _KeyboardArrowDown!!
@@ -33,7 +33,7 @@ public val KeyboardArrowDown: ImageVector
             strokeLineCap = StrokeCap.Butt,
             strokeLineJoin = StrokeJoin.Bevel,
             strokeLineMiter = 1f,
-            pathFillType = PathFillType.Companion.NonZero,
+            pathFillType = PathFillType.NonZero,
           ) {
             moveTo(12f, 15.4f)
             lineTo(6f, 9.4f)

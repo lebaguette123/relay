@@ -2,8 +2,11 @@ package com.example.relay
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -17,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -183,11 +187,15 @@ fun App(){
                         showAddSubtaskDialog = true
                     }
                 )
+                Spacer(
+                    modifier = Modifier.height(4.dp)
+                )
             }
             Button(
                 onClick = {
                     showAddTaskDialog = true
-                }
+                },
+                modifier = Modifier.padding(top = 4.dp)
             ) {
                 Text("Add Task")
             }
@@ -294,7 +302,9 @@ fun SubtaskRow(
     onCompletedChange: (Boolean) -> Unit,
     onRemoveClicked: () -> Unit
 ){
-    Row{
+    Row(
+        verticalAlignment = Alignment.CenterVertically
+    ){
         Checkbox(
             checked=subtask.completed,
             onCheckedChange = { checked ->
@@ -303,14 +313,19 @@ fun SubtaskRow(
         )
         Text(
             text = subtask.title,
-            fontSize = 14.sp
+            fontSize = 14.sp,
+            modifier = Modifier.padding(start = 4.dp)
         )
-        Button(
+        IconButton(
             onClick = {
                 onRemoveClicked()
             }
         ){
-            Text("Remove")
+            Icon(
+                imageVector = CloseSmall,
+                contentDescription = "Remove",
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }
@@ -326,7 +341,9 @@ fun TaskRow(
 ){
     var expanded by remember { mutableStateOf(false) }
     Column{
-        Row{
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ){
             IconButton(
                 onClick = {
                     expanded = !expanded
@@ -347,13 +364,21 @@ fun TaskRow(
                     onCompletedChange(checked)
                 }
             )
-            Text(task.title)
-            Button(
+            Text(
+                text = task.title,
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+                fontSize = 16.sp
+            )
+            IconButton(
                 onClick = {
                     onRemoveClicked()
                 }
             ){
-                Text("Remove")
+                Icon(
+                    imageVector = CloseSmall,
+                    contentDescription = "Remove",
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
         if(expanded){
@@ -373,7 +398,7 @@ fun ExpandedTaskContent(
     onAddSubtaskClicked: () -> Unit
 ){
     Column(
-        modifier = Modifier.padding(start = 24.dp)
+        modifier = Modifier.padding(start = 32.dp)
     ){
         task.subtasks.forEach{ subtask ->
             SubtaskRow(
@@ -386,10 +411,14 @@ fun ExpandedTaskContent(
                 }
             )
         }
+        Spacer(
+            modifier = Modifier.height(4.dp)
+        )
         Button(
             onClick = {
                 onAddSubtaskClicked()
-            }
+            },
+            modifier = Modifier.padding(top = 2.dp)
         ){
             Text("Add subtask")
         }
