@@ -38,8 +38,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.relay.theme.RelayTheme
+import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
+@OptIn(ExperimentalUuidApi::class)
 @Composable
 fun App(){
     RelayTheme{
@@ -175,6 +177,8 @@ fun App(){
         var targetTask by remember{ mutableStateOf<Task?>(null) }
         var subtaskTitle by remember{ mutableStateOf("") }
         var showAddTaskDialog by remember { mutableStateOf(false) }
+        val activeTaskCount = tasks.count { !it.completed }
+        val completedTaskCount = tasks.count { it.completed }
 
 
         Surface(
@@ -195,8 +199,14 @@ fun App(){
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(
                         top = 16.dp,
-                        bottom = 12.dp
+                        bottom = 2.dp
                     )
+                )
+                Text(
+                    text = "$activeTaskCount active · $completedTaskCount completed",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 12.dp)
                 )
                 LazyColumn(
                     modifier = Modifier.weight(1f),

@@ -1,0 +1,20 @@
+import kotlin.Boolean;
+
+CREATE TABLE subtasks (
+    id TEXT NOT NULL PRIMARY KEY,
+    task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    completed INTEGER AS Boolean NOT NULL DEFAULT 0,
+    due_date TEXT,
+    due_time TEXT,
+    position INTEGER NOT NULL
+);
+
+CREATE INDEX subtasks_task_id_position
+ON subtasks(task_id, position);
+
+getSubtasksForTask:
+SELECT *
+FROM subtasks
+WHERE task_id = ?
+ORDER BY position ASC, id ASC;

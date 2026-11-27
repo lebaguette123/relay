@@ -1,0 +1,18 @@
+import kotlin.Boolean;
+
+CREATE TABLE tasks (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    completed INTEGER AS Boolean NOT NULL DEFAULT 0,
+    due_date TEXT,
+    due_time TEXT,
+    position INTEGER NOT NULL
+);
+
+CREATE INDEX tasks_position
+ON tasks(position);
+
+getAllTasks:
+SELECT *
+FROM tasks
+ORDER BY position ASC, id ASC;
