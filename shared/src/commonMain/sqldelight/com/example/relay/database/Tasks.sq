@@ -16,3 +16,40 @@ getAllTasks:
 SELECT *
 FROM tasks
 ORDER BY position ASC, id ASC;
+
+insertTask:
+INSERT INTO tasks (
+    id,
+    title,
+    completed,
+    due_date,
+    due_time,
+    position
+)
+VALUES (?, ?, ?, ?, ?, ?);
+
+updateTaskDetails:
+UPDATE tasks
+SET
+    title = ?,
+    due_date = ?,
+    due_time = ?
+WHERE id = ?;
+
+setTaskCompletion:
+UPDATE tasks
+SET completed = ?
+WHERE id = ?;
+
+deleteTask:
+DELETE FROM tasks
+WHERE id = ?;
+
+updateTaskPosition:
+UPDATE tasks
+SET position = ?
+WHERE id = ?;
+
+getNextTaskPosition:
+SELECT COALESCE(MAX(position), -1) + 1 AS next_position
+FROM tasks;

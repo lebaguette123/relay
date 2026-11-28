@@ -2,6 +2,7 @@ package com.example.relay
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,144 +40,47 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.relay.data.TaskRepository
+import com.example.relay.presentation.TaskUiState
+import com.example.relay.presentation.TaskViewModel
 import com.example.relay.theme.RelayTheme
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
-@OptIn(ExperimentalUuidApi::class)
 @Composable
-fun App(){
+fun App(taskRepository: TaskRepository){
+    val viewModel: TaskViewModel = viewModel {
+        TaskViewModel(taskRepository)
+    }
+
+    val uiState by viewModel.uiState.collectAsState()
+
+    AppContent(
+        uiState = uiState,
+        onAddTask = viewModel::addTask,
+        onDeleteTask = viewModel::deleteTask,
+        onSetTaskCompletion = viewModel::setTaskCompletion,
+        onAddSubtask = viewModel::addSubtask,
+        onDeleteSubtask = viewModel::deleteSubtask,
+        onSetSubtaskCompletion = viewModel::setSubtaskCompletion,
+    )
+}
+
+@Composable
+fun AppContent(
+    uiState: TaskUiState,
+    onAddTask: (String) -> Unit,
+    onDeleteTask: (String) -> Unit,
+    onSetTaskCompletion: (String, Boolean) -> Unit,
+    onAddSubtask: (String, String) -> Unit,
+    onDeleteSubtask: (String, String) -> Unit,
+    onSetSubtaskCompletion: (String, String, Boolean) -> Unit
+){
     RelayTheme{
-        val mathPractice = Subtask(
-            id="1",
-            title = "Math practice"
-        )
-        val readingPractice = Subtask(
-            id="2",
-            title = "Reading practice"
-        )
-        val mistakesReview = Subtask(
-            id = "3",
-            title = "Review mistakes"
-        )
-        val recordScore = Subtask(
-            id ="4",
-            title = "Record score"
-        )
-
-        val subtasks = listOf(
-            mathPractice,
-            readingPractice,
-            mistakesReview,
-            recordScore
-        )
-
-        var tasks by remember {
-            mutableStateOf(
-                listOf(
-                    Task(
-                        id="1",
-                        title="PSAT practice",
-                        subtasks = subtasks
-                    ),
-                    Task(
-                        id="2",
-                        title = "Buy groceries",
-                        subtasks = subtasks
-                    ),
-                )
-            )
-        }
-
-        fun addTask(title: String){
-            val newTask = Task(
-                id = Uuid.random().toString(),
-                title = title,
-            )
-
-            tasks = tasks + newTask
-        }
-
-        fun removeTask(target: Task){
-            tasks = tasks-target
-        }
-
-        fun addSubtask(targetTask: Task, title: String){
-            val newSubtask = Subtask(
-                id = Uuid.random().toString(),
-                title = title
-            )
-            val newSubtaskList = targetTask.subtasks + newSubtask
-            val newTask = targetTask.copy(
-                subtasks = newSubtaskList,
-                completed = newSubtaskList.all { subtask -> subtask.completed }
-            )
-            tasks = tasks.map{ task ->
-                if(task.id == targetTask.id){
-                    newTask
-                } else {
-                    task
-                }
-            }
-        }
-
-        fun removeSubtask(targetTask: Task, targetSubtask: Subtask){
-            val newSubtaskList = targetTask.subtasks-targetSubtask
-            val newTask = targetTask.copy(
-                subtasks = newSubtaskList,
-                completed = if (newSubtaskList.isEmpty()){
-                    targetTask.completed
-                } else {
-                    newSubtaskList.all{ subtask -> subtask.completed}
-                }
-            )
-            tasks = tasks.map{ task ->
-                if(task.id == targetTask.id){
-                    newTask
-                } else {
-                    task
-                }
-            }
-        }
-
-        fun updateTask(target: Task, completed:Boolean){
-            tasks = tasks.map{ task ->
-                if(task.id == target.id){
-                    task.copy(
-                        completed = completed,
-                        subtasks = task.subtasks.map{ subtask ->
-                            subtask.copy(completed = completed)
-                        }
-                    )
-                } else {
-                    task
-                }
-            }
-        }
-
-        fun updateSubtask(targetTask: Task, targetSubtask: Subtask, completed: Boolean){
-            val newSubtasks = targetTask.subtasks.map { subtask ->
-                if (subtask.id == targetSubtask.id) {
-                    subtask.copy(completed = completed)
-                } else {
-                    subtask
-                }
-            }
-            tasks = tasks.map { task ->
-                if (task.id == targetTask.id){
-                    task.copy(
-                        subtasks = newSubtasks,
-                        completed = newSubtasks.all { subtask -> subtask.completed }
-                    )
-                } else {
-                    task
-                }
-            }
-        }
+        val tasks = uiState.tasks
 
         var taskTitle by remember { mutableStateOf("") }
         var showAddSubtaskDialog by remember { mutableStateOf(false) }
-        var targetTask by remember{ mutableStateOf<Task?>(null) }
+        var targetTaskId by remember{ mutableStateOf<String?>(null) }
         var subtaskTitle by remember{ mutableStateOf("") }
         var showAddTaskDialog by remember { mutableStateOf(false) }
         val activeTaskCount = tasks.count { !it.completed }
@@ -202,48 +108,65 @@ fun App(){
                         bottom = 2.dp
                     )
                 )
-                Text(
-                    text = "$activeTaskCount active · $completedTaskCount completed",
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                if(!uiState.isLoading){
+                    Text(
+                        text = "$activeTaskCount active · $completedTaskCount completed",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 12.dp)
+                    )
+                }
+                if (uiState.errorMessage != null){
+                    Text(
+                        text = uiState.errorMessage,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    itemsIndexed(
-                        items = tasks,
-                        key = { _, task -> task.id}
-                    ){ _, task ->
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ){
-                            Column(
-                                modifier = Modifier.padding(12.dp)
-                            ){
-                                TaskRow(
-                                    task = task,
-                                    onCompletedChange = { checked ->
-                                        updateTask(task, checked)
-                                    },
-                                    onRemoveClicked = {
-                                        removeTask(task)
-                                    },
-                                    onSubtaskCompletedChange = { subtask, checked ->
-                                        updateSubtask(task, subtask, checked)
-                                    },
-                                    onSubtaskRemoveClicked = { subtask ->
-                                        removeSubtask(task, subtask)
-                                    },
-                                    onAddSubtaskClicked = {
-                                        targetTask = task
-                                        showAddSubtaskDialog = true
+                    if (uiState.isLoading){
+                        CircularProgressIndicator()
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            itemsIndexed(
+                                items = tasks,
+                                key = { _, task -> task.id}
+                            ){ _, task ->
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                ){
+                                    Column(
+                                        modifier = Modifier.padding(12.dp)
+                                    ){
+                                        TaskRow(
+                                            task = task,
+                                            onCompletedChange = { checked ->
+                                                onSetTaskCompletion(task.id, checked)
+                                            },
+                                            onRemoveClicked = {
+                                                onDeleteTask(task.id)
+                                            },
+                                            onSubtaskCompletedChange = { subtask, checked ->
+                                                onSetSubtaskCompletion(task.id, subtask.id, checked)
+                                            },
+                                            onSubtaskRemoveClicked = { subtask ->
+                                                onDeleteSubtask(task.id, subtask.id)
+                                            },
+                                            onAddSubtaskClicked = {
+                                                targetTaskId = task.id
+                                                showAddSubtaskDialog = true
+                                            }
+                                        )
                                     }
-                                )
+                                }
                             }
                         }
                     }
@@ -298,7 +221,7 @@ fun App(){
                         Button(
                             onClick = {
                                 if(taskTitle.isBlank()) return@Button
-                                addTask(taskTitle)
+                                onAddTask(taskTitle)
                                 taskTitle = ""
                                 showAddTaskDialog = false
                             }
@@ -355,11 +278,9 @@ fun App(){
                             onClick = {
                                 if(subtaskTitle.isBlank()) return@Button
 
-                                targetTask?.let { task ->
-                                    addSubtask(task, subtaskTitle)
-                                }
+                                onAddSubtask(targetTaskId ?: return@Button, subtaskTitle)
                                 subtaskTitle = ""
-                                targetTask = null
+                                targetTaskId = null
                                 showAddSubtaskDialog = false
                             }
                         ){
@@ -370,7 +291,7 @@ fun App(){
                         TextButton(
                             onClick = {
                                 subtaskTitle = ""
-                                targetTask = null
+                                targetTaskId = null
                                 showAddSubtaskDialog = false
                             }
                         ){

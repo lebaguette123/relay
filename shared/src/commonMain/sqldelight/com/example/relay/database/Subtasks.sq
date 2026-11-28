@@ -18,3 +18,60 @@ SELECT *
 FROM subtasks
 WHERE task_id = ?
 ORDER BY position ASC, id ASC;
+
+insertSubtask:
+INSERT INTO subtasks(
+    id,
+    task_id,
+    title,
+    completed,
+    due_date,
+    due_time,
+    position
+)
+VALUES (?,?,?,?,?,?,?);
+
+updateSubtaskDetails:
+UPDATE subtasks
+SET
+    title = ?,
+    due_date = ?,
+    due_time = ?
+WHERE id = ?;
+
+setSubtaskCompletion:
+UPDATE subtasks
+SET completed = ?
+WHERE id = ?
+AND task_id = ?;
+
+deleteSubtask:
+DELETE FROM subtasks
+WHERE id = ?
+AND task_id = ?;
+
+getSubtaskForTask:
+SELECT *
+FROM subtasks
+WHERE id = ?
+AND task_id = ?;
+
+updateSubtaskPosition:
+UPDATE subtasks
+SET position = ?
+WHERE id = ?;
+
+getNextSubtaskPosition:
+SELECT COALESCE(MAX(position), -1) + 1 AS next_position
+FROM subtasks
+WHERE task_id = ?;
+
+getAllSubtasks:
+SELECT *
+FROM subtasks
+ORDER BY task_id ASC, position ASC, id ASC;
+
+setSubtasksCompletionForTask:
+UPDATE subtasks
+SET completed = ?
+WHERE task_id = ?;
